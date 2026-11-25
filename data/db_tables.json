@@ -1,0 +1,50 @@
+{
+  "_note": "Which table feeds which form field. 'name' = column(s) holding the value shown in the form (a list is joined with a space, e.g. [\"nome\", \"cognome\"]); null = detected automatically. 'id' = primary key column (null = first column). Run  python -m ratio_extractor --db-check  to see what is detected. 'fallback' = column used when the name column is NULL; 'aliases' = other spellings that map to the same id.",
+  "service": {
+    "table": "tblsottoservizi",
+    "id": null,
+    "name": "testata",
+    "fallback": "descrizione",
+    "aliases": [
+      "descrizione"
+    ]
+  },
+  "sector": {
+    "table": "tblsettori",
+    "id": null,
+    "name": "descrizione"
+  },
+  "authors": {
+    "table": "tblautori",
+    "id": null,
+    "name": [
+      "nome",
+      "cognome"
+    ]
+  },
+  "gold_keywords": {
+    "table": "tblgoldkeyword",
+    "id": null,
+    "name": "descrizione"
+  },
+  "keywords": {
+    "table": "tblkeyword",
+    "id": null,
+    "name": "descrizione"
+  },
+  "magazine_numbers": {
+    "table": "tblpubblicazioni",
+    "id": "idPubblicazione",
+    "name": "descrizione",
+    "order_by": "idPubblicazione DESC",
+    "limit": 100
+  },
+  "catalogazione": {
+    "_note": "Famiglie and Presenza di esempi live in one table, split by category.",
+    "sql": "SELECT c.idCatalogazione AS id, c.nome AS nome, cc.nome AS categoria FROM tblcatalogazione c JOIN tblcategoriecatalogazione cc ON cc.idCategoriaCatalogazione = c.idCategoriaCatalogazione ORDER BY c.nome",
+    "categories": {
+      "families": "Famiglia",
+      "presence_of_examples": "Presenza di esempi"
+    }
+  }
+}

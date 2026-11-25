@@ -1,0 +1,27 @@
+.venv/
+.env
+__pycache__/
+*.pyc
+.pytest_cache/
+results*.xlsx
+results*.json
+
+# Office lock files and editor settings
+~$*
+.vscode/
+
+# outputs of runs (generated, not code)
+/*.json
+/*.xlsx
+results*/
+
+# data copied from the back-office database (regenerated on every run)
+data/taxonomy_cache.json
+
+# test sets built from the database and their PDFs
+test/
+test10/
+
+# loose test files in the project root (samples live in samples/)
+/*.docx
+/*.pdf

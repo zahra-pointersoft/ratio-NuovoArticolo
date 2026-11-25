@@ -1,0 +1,64 @@
+{
+  "_note": "Footer magazine name (normalised: uppercase, no spaces) -> form values. 'confirmed' = seen in a filled form; the others are guesses to check.",
+  "RATIO": {
+    "service": "Ratio",
+    "magazine_prefix": "Ratio",
+    "confirmed": true
+  },
+  "RATIOAZIENDA": {
+    "service": "Ratio Azienda",
+    "magazine_prefix": "Ratio Azienda",
+    "sector": "Ratio Azienda",
+    "confirmed": true
+  },
+  "RATIOLAVORO": {
+    "service": "Ratio Lavoro",
+    "magazine_prefix": "Ratio Lavoro",
+    "confirmed": false
+  },
+  "RATIOREVISORI": {
+    "service": "Revisori e Sindaci",
+    "magazine_prefix": "Ratio Revisori",
+    "confirmed": false
+  },
+  "RATIOAGENTI": {
+    "service": "Agenti e Intermediari",
+    "magazine_prefix": "Ratio Agenti",
+    "confirmed": false
+  },
+  "RATIOR-EVOLUZIONE": {
+    "service": "Ratio R-Evoluzione",
+    "magazine_prefix": "Ratio R-Evoluzione",
+    "confirmed": false
+  },
+  "RATIOFAMIGLIA": {
+    "service": "Ratio Famiglia",
+    "magazine_prefix": "Ratio Famiglia",
+    "confirmed": false
+  },
+  "RATIOINTASCANCCI": {
+    "service": "Ratio in Tasca Codice della crisi d'impresa",
+    "magazine_prefix": "Ratio in Tasca Codice della crisi d'impresa",
+    "confirmed": true
+  },
+  "RATIOCOMEDIFENDERSIDALFISCO": {
+    "service": "Come difendersi dal Fisco",
+    "magazine_prefix": "Come difendersi dal Fisco",
+    "confirmed": true
+  },
+  "RATIOIMMOBILI": {
+    "service": "Immobili e Fisco",
+    "magazine_prefix": "Immobili e Fisco",
+    "confirmed": true
+  },
+  "RATIOSOCIETÀ": {
+    "service": "Società e Impresa",
+    "magazine_prefix": "Società e Impresa",
+    "confirmed": true
+  },
+  "RATIOCOOP": {
+    "service": "Ratio Coop",
+    "magazine_prefix": "RatioCoop",
+    "confirmed": true
+  }
+}

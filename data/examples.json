@@ -1,0 +1,65 @@
+[
+  {
+    "code": "17242",
+    "service": "Ratio Azienda",
+    "title": "Riflessi della lite fiscale nelle scritture contabili",
+    "theme": "Fisco e amministrazione",
+    "synthesis": "Passaggi previsti a seguito della notifica di un avviso di accertamento e le procedure contabili da adottare.",
+    "keywords": [
+      "Accertamento",
+      "Scrittura contabile",
+      "Avviso di accertamento",
+      "Contabilità"
+    ],
+    "gold_keywords": [
+      "Bilancio e contabilità"
+    ],
+    "families": [
+      "Contabilità e bilancio",
+      "Contenzioso"
+    ],
+    "presence_of_examples": [
+      "Scritture"
+    ],
+    "why_examples": "the article contains accounting entries (scritture contabili / dare-avere)."
+  },
+  {
+    "code": "17172-1",
+    "service": "Ratio",
+    "title": "Misure premiali per pagamenti elettronici (Cashback)",
+    "theme": "Imposte dirette",
+    "sector": "Imposte e tasse",
+    "synthesis": "Con D.M. 24.11.2020 il Ministero dell'Economia, in applicazione dell'art. 1, cc. 288-290 L. 160/2019, ha disciplinato le condizioni, i casi, i criteri e le modalità attuative per l'attribuzione di un rimborso in denaro ...",
+    "keywords": [
+      "Registratore di cassa",
+      "PagoPA",
+      "Lotteria scontrini",
+      "Cashback"
+    ],
+    "gold_keywords": [
+      "Imposte e tasse"
+    ],
+    "families": [
+      "IVA"
+    ],
+    "presence_of_examples": [
+      "Tavole-Esempi"
+    ],
+    "why_examples": "the article is built on summary tables (schema di sintesi) and worked examples."
+  },
+  {
+    "code": "16625-ncci-2026",
+    "service": "Ratio in Tasca Codice della crisi d'impresa",
+    "title": "ADEGUATO ASSETTO AMMINISTRATIVO DELLE PMI",
+    "theme": "Parte II",
+    "sector": "Disposizioni di carattere societario",
+    "keywords": [
+      "Assetto organizzativo",
+      "Assetto amministrativo"
+    ],
+    "gold_keywords": [],
+    "families": [],
+    "presence_of_examples": [],
+    "why_examples": "book chapters (Ratio in Tasca): editors leave Gold keywords, Families and Examples empty."
+  }
+]

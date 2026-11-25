@@ -1,0 +1,20 @@
+{
+  "_note": "Values the PDF cannot provide. 'all' applies to every article; a service name overrides it. The editor can still change them in the review step.",
+  "all": {
+    "ratio_sfera": true,
+    "pubblicato": false,
+    "aggiornamento_rit": false,
+    "gratuito": false,
+    "box_notizie": false,
+    "fatturato": false,
+    "inviato_estratto_conto": false,
+    "articolo_top": false,
+    "totale_euro_articolo": null,
+    "ubiquita": [],
+    "formulari": [],
+    "video_allegati": [],
+    "articoli_correlati": [],
+    "note": null
+  },
+  "Ratio Azienda": {}
+}
