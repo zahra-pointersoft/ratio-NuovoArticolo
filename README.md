@@ -5,7 +5,7 @@ Two services:
 | Service | Input | Output | CLI | API |
 |---|---|---|---|---|
 | **extract articolo** | article PDF | the back-office "Nuovo articolo" form | `python -m ratio_extractor articolo <pdf or folder>` | `POST /extract-articolo` |
-| **extract articolo quotidiano** | Word article (.docx) | Titolo, Alias, Sintesi, Testo intero | `python -m ratio_extractor articolo-quotidiano <docx>` | `POST /extract-articolo-quotidiano` |
+| **extract articolo quotidiano** | Word article (.docx, .doc) | Titolo, Alias, Sintesi, Testo intero, Autore | `python -m ratio_extractor articolo-quotidiano <docx>` | `POST /extract-articolo-quotidiano` |
 
 ## AI provider
 
@@ -75,19 +75,43 @@ Articoli correlati, Note) are never sent.
 Every field carries `source` (pdf / llm / default / derived / missing), `confidence` and a `note`.
 LLM output is capped at confidence 0.75, so it always shows up for review.
 
-# extract articolo quotidiano (Word .docx) → Titolo, Alias, Testo intero
+# extract articolo quotidiano (Word .docx / .doc) → Titolo, Alias, Testo intero
 
 For articles delivered as Word files (e.g. Ratio Quotidiano). No AI and no database needed.
+The editors' files come in two layouts, both recognised automatically (`layout` in the output):
+
+**Free text** – the article written top to bottom:
+
+| Part | How it is recognised |
+|---|---|
+| author line (optional) | first line is a name with Dott./Avv./Prof.… or a small heading with a name → `autore` |
+| title | bold, underlined, Title/heading style or all caps; a plain line is accepted when the next one is the summary |
+| summary (optional) | the paragraph after the title written all in italic, all in bold, or bold+italic |
+| body | everything after; lists, bold subheadings and links are kept |
+| signature (optional) | a short name at the end (`Stefano Natali`) → `autore`, removed from the body |
+
+If the first line is plain text and is followed by plain text, the document has no title: the **file name**
+becomes the title and the first line the summary, with a warning to check.
+
+**Template form** – labels `Titolo`, `Sintesi` or `Sottotitolo`, `Approfondimento`, each followed by
+the hint `[max N caratteri…]` and a box (a one-cell table) with the text. Each box is read by its label.
 
 | Output | Rule |
 |---|---|
-| `titolo` | first paragraph, as written |
-| `alias` | same rule as the back-office "Genera alias" button: lowercase, no accents, punctuation deleted, spaces → `-` (`INL: formazione…` → `inl-formazione-…`, `dell'atto` → `dellatto`, `4.0` → `40`). Checked on 370 existing articles: identical whenever the alias was generated from the current title |
-| `sintesi` | the italic paragraph after the title (`descrizione` in tbldocumenti) |
-| `testo_intero` | the body as HTML, written like `tbldocumenti.testoIntero`: `<p>`, `<strong>`, `<em>`, `<u>`, `<br>`, accents as entities (`&egrave;`, `&rsquo;`), empty lines as `<p>&nbsp;</p>`; title and summary excluded |
+| `titolo` | as written (no capitalisation changes) |
+| `alias` | same rule as the back-office "Genera alias" button: lowercase, no accents, punctuation deleted, spaces → `-` (`INL: formazione…` → `inl-formazione-…`, `dell'atto` → `dellatto`, `4.0` → `40`). Checked on 370 existing articles |
+| `sintesi` | summary / Sottotitolo (`descrizione` in tbldocumenti) |
+| `testo_intero` | the body as HTML, written like `tbldocumenti.testoIntero`: `<p>`, `<strong>`, `<em>`, `<u>`, lists, `<br>`, accents as entities (`&egrave;`, `&rsquo;`), empty lines as `<p>&nbsp;</p>`; title, summary and signature excluded |
+| `autore` | author line or signature, when present (to pick in Autori) |
+| `warnings` | anything the editor should check |
+
+Old `.doc` files are converted to `.docx` first with LibreOffice (`soffice`) or, on Windows, Microsoft Word
+through `pywin32` (`pip install pywin32`). With neither installed the service answers with a clear error
+asking for a `.docx`.
 
 ```bash
 python -m ratio_extractor articolo-quotidiano article.docx --out article.json
+python -m ratio_extractor articolo-quotidiano "C:\path\to\folder\*.docx"    # several files
 curl -F "file=@article.docx" http://127.0.0.1:8000/extract-articolo-quotidiano
 ```
 

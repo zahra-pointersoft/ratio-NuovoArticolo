@@ -1,4 +1,5 @@
 """Run with:  pytest -q   (no Groq key needed: the LLM is faked)"""
+import os
 from pathlib import Path
 
 import pytest
@@ -407,3 +408,118 @@ def test_provider_specific_settings_win(monkeypatch):
     assert (o.api_key, o.model) == ("openai-key", "gpt-5.6-terra")      # no OPENAI_* set: generic LLM_* used
     monkeypatch.setenv("OPENAI_REASONING_EFFORT", "high")
     assert llm_settings("openai").reasoning_effort == "high" and llm_settings("groq").reasoning_effort == "low"
+
+
+# ---------------- extract articolo quotidiano: every layout the editors send ----------------
+def _docx(tmp_path, name, build):
+    import docx
+    d = docx.Document()
+    build(d)
+    p = tmp_path / name
+    d.save(p)
+    return p
+
+
+def _para(d, text, bold=False, italic=False, style=None):
+    p = d.add_paragraph(style=style)
+    r = p.add_run(text)
+    r.bold, r.italic = bold, italic
+    return p
+
+
+def _form(d, labels):
+    for label, hint, text in labels:
+        d.add_paragraph(label)
+        _para(d, hint, italic=True)
+        cell = d.add_table(rows=1, cols=1).cell(0, 0)
+        for i, t in enumerate(text if isinstance(text, list) else [text]):
+            (cell.paragraphs[0] if i == 0 else cell.add_paragraph()).add_run(t)
+
+
+def test_quotidiano_bold_summary(tmp_path):
+    from ratio_extractor.articolo_quotidiano import extract_articolo_quotidiano
+    f = _docx(tmp_path, "x.docx", lambda d: (_para(d, "Cedolare secca e imprese", bold=True),
+                                             _para(d, "L’opzione spetta al locatore privato.", bold=True),
+                                             _para(d, "La cedolare secca si applica anche…")))
+    a = extract_articolo_quotidiano(f)
+    assert (a.titolo, a.sintesi, a.layout) == ("Cedolare secca e imprese", "L’opzione spetta al locatore privato.", "free text")
+    assert a.testo_intero.startswith("<p>La cedolare") and not a.warnings
+
+
+def test_quotidiano_bold_italic_summary_and_signature(tmp_path):
+    from ratio_extractor.articolo_quotidiano import extract_articolo_quotidiano
+    f = _docx(tmp_path, "x.docx", lambda d: (_para(d, "METODO COMPARATIVO SOLO CON ATTI IN CHIARO", bold=True),
+                                             _para(d, "L’utilizzo del metodo comparativo è legittimo.", bold=True, italic=True),
+                                             _para(d, "Una recente ordinanza della Corte."), _para(d, ""),
+                                             _para(d, "Stefano Natali", bold=True)))
+    a = extract_articolo_quotidiano(f)
+    assert a.titolo == "METODO COMPARATIVO SOLO CON ATTI IN CHIARO"          # kept as written
+    assert a.sintesi.startswith("L’utilizzo") and a.autore == "Stefano Natali"
+    assert "Natali" not in a.testo_intero and a.testo_intero.endswith("Corte.</p>")
+
+
+def test_quotidiano_title_style(tmp_path):
+    from ratio_extractor.articolo_quotidiano import extract_articolo_quotidiano
+    f = _docx(tmp_path, "x.docx", lambda d: (_para(d, "ZES UNICA: IL CAMBIO SEDE NON FA PERDERE L’AGEVOLAZIONE", style="Title"),
+                                             _para(d, "Con la risposta 232/2026 l'Agenzia ammette…", italic=True),
+                                             _para(d, "Con la risposta all’interpello…")))
+    a = extract_articolo_quotidiano(f)
+    assert a.alias == "zes-unica-il-cambio-sede-non-fa-perdere-lagevolazione" and a.sintesi and not a.warnings
+
+
+def test_quotidiano_author_first_and_no_title(tmp_path):
+    from ratio_extractor.articolo_quotidiano import extract_articolo_quotidiano
+    f = _docx(tmp_path, "La motivazione per relationem secondo la Cassazione.docx",
+              lambda d: (_para(d, "Dott. Luciano Sorgato", style="Heading 4"),
+                         _para(d, "La Cassazione indica quando la motivazione è legittima."),
+                         _para(d, "La Cassazione rappresenta come…"), _para(d, "Luciano Sorgato"), _para(d, ".")))
+    a = extract_articolo_quotidiano(f)
+    assert a.autore == "Dott. Luciano Sorgato"
+    assert a.titolo == "La motivazione per relationem secondo la Cassazione"   # from the file name, with a warning
+    assert a.sintesi.startswith("La Cassazione indica") and a.warnings
+    assert a.testo_intero == "<p>La Cassazione rappresenta come&hellip;</p>"
+
+
+@pytest.mark.parametrize("summary_label", ["Sintesi", "Sottotitolo"])
+def test_quotidiano_template_form(tmp_path, summary_label):
+    from ratio_extractor.articolo_quotidiano import extract_articolo_quotidiano
+    f = _docx(tmp_path, "pezzo.docx", lambda d: _form(d, [
+        ("Titolo", "[max 70 caratteri, spazi inclusi]", "Prodotti difettosi: nuove responsabilità"),
+        (summary_label, "[max 240 caratteri, spazi inclusi]", "Dal 9 dicembre 2026 le nuove regole."),
+        ("Approfondimento", "[max 3.500 caratteri, spazi inclusi]", ["Il decreto legislativo 211.", "Secondo paragrafo."])]))
+    a = extract_articolo_quotidiano(f)
+    assert a.layout == "template form"
+    assert a.titolo == "Prodotti difettosi: nuove responsabilità"
+    assert a.alias == "prodotti-difettosi-nuove-responsabilita"
+    assert a.sintesi == "Dal 9 dicembre 2026 le nuove regole."
+    assert a.testo_intero == "<p>Il decreto legislativo 211.</p>\n<p>Secondo paragrafo.</p>"
+    assert "max" not in a.testo_intero and "Titolo" not in a.testo_intero
+
+
+def test_quotidiano_doc_without_converter(tmp_path, monkeypatch):
+    import ratio_extractor.articolo_quotidiano as aq
+    monkeypatch.setattr(aq.shutil, "which", lambda name: None)
+    monkeypatch.setattr(aq.os.path, "exists", lambda p: False)
+    f = tmp_path / "old.doc"
+    f.write_bytes(bytes.fromhex("D0CF11E0A1B11AE1") + b"\0" * 100)
+    with pytest.raises(ValueError, match="save it as .docx"):
+        aq.extract_articolo_quotidiano(f)
+
+
+def test_quotidiano_api_rejects_other_files():
+    from fastapi.testclient import TestClient
+    from ratio_extractor.api import app
+    r = TestClient(app).post("/extract-articolo-quotidiano", files={"file": ("a.txt", b"hello", "text/plain")})
+    assert r.status_code == 400 and ".doc" in r.json()["detail"]
+
+
+@pytest.mark.skipif(not os.environ.get("RQ_EXAMPLES"), reason="set RQ_EXAMPLES to a folder of Word examples")
+def test_quotidiano_examples_folder():
+    """RQ_EXAMPLES=C:\\...\\Fw_ R_ Richiesta esempi Ratio Quotidiano pytest -k examples_folder"""
+    from ratio_extractor.articolo_quotidiano import _inputs, extract_articolo_quotidiano
+    files = _inputs([os.environ["RQ_EXAMPLES"]])
+    assert files
+    for f in files:
+        a = extract_articolo_quotidiano(f)
+        assert a.titolo and a.alias and a.testo_intero.startswith("<"), f.name
+        assert "[max" not in a.testo_intero and all(ord(c) < 128 for c in a.testo_intero), f.name

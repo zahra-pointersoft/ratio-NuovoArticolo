@@ -2,7 +2,7 @@
 
 Services
     POST /extract-articolo              PDF  -> back-office form (rules + database lists + LLM)
-    POST /extract-articolo-quotidiano   DOCX -> titolo, alias, sintesi, testo_intero
+    POST /extract-articolo-quotidiano   DOCX/DOC -> titolo, alias, sintesi, testo_intero, autore
 Health
     GET  /health                        liveness (no external calls)
     GET  /health/ready                  database, LLM provider, lists, data files (200 ok/degraded, 503 down)
@@ -59,14 +59,17 @@ async def request_context(request: Request, call_next):
     return response
 
 
-async def _save_upload(file: UploadFile, folder: str, suffix: str, magic: bytes) -> Path:
-    name = Path(file.filename or f"upload{suffix}").name
-    if not name.lower().endswith(suffix):
-        raise HTTPException(400, f"Upload a {suffix} file")
+async def _save_upload(file: UploadFile, folder: str, types: dict[str, bytes]) -> Path:
+    """types: allowed extension -> magic bytes the file must start with."""
+    first = next(iter(types))
+    name = Path(file.filename or f"upload{first}").name
+    suffix = next((s for s in types if name.lower().endswith(s)), None)
+    if suffix is None:
+        raise HTTPException(400, f"Upload a {' or '.join(types)} file")
     data = await file.read()
     if len(data) > MAX_UPLOAD_MB * 1024 * 1024:
         raise HTTPException(413, f"File larger than {MAX_UPLOAD_MB} MB")
-    if not data.startswith(magic):                            # real file type, not only the extension
+    if not data.startswith(types[suffix]):                    # real file type, not only the extension
         raise HTTPException(400, f"{name} is not a valid {suffix} file")
     path = Path(folder, name)                                 # keep the name: it is a fallback for the code
     path.write_bytes(data)
@@ -94,7 +97,7 @@ async def extract_articolo_endpoint(file: UploadFile = File(...), use_llm: bool 
     from .pipeline import extract_articolo
     from .taxonomy import refresh_taxonomy
     with tempfile.TemporaryDirectory() as d:
-        path = await _save_upload(file, d, ".pdf", b"%PDF")
+        path = await _save_upload(file, d, {".pdf": b"%PDF"})
         try:
             refresh_taxonomy()                             # every request starts from the database
             form = extract_articolo(path, llm=get_llm() if use_llm else None)
@@ -109,10 +112,12 @@ async def extract_articolo_endpoint(file: UploadFile = File(...), use_llm: bool 
 
 @app.post("/extract-articolo-quotidiano")
 async def extract_articolo_quotidiano_endpoint(file: UploadFile = File(...)):
-    """extract articolo quotidiano: Word article -> titolo, alias, sintesi, testo_intero (HTML as in tbldocumenti)."""
+    """extract articolo quotidiano: Word article (.docx/.doc) -> titolo, alias, sintesi, testo_intero
+    (HTML as in tbldocumenti), autore, layout, warnings."""
     from .articolo_quotidiano import extract_articolo_quotidiano
     with tempfile.TemporaryDirectory() as d:
-        path = await _save_upload(file, d, ".docx", b"PK")   # a .docx is a zip file
+        path = await _save_upload(file, d, {".docx": b"PK",                    # a .docx is a zip file
+                                                  ".doc": bytes.fromhex("D0CF11E0A1B11AE1")})  # old Word
         try:
             return asdict(extract_articolo_quotidiano(path))
         except Exception as e:
